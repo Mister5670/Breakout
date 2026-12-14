@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Призма-отбой · Справка по игре</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#fbfaf6;color:#202820;font:17px/1.62 "Segoe UI",Arial,sans-serif}
+header{background:#14221e;color:#fff;padding:25px max(24px,calc((100vw - 1080px)/2));border-bottom:5px solid #79cc9c}
+header strong{font-size:24px}header span{color:#cce5d5;margin-left:16px}main{max-width:1120px;margin:42px auto;display:grid;grid-template-columns:200px minmax(0,1fr);gap:46px;padding:0 24px}
+nav{position:sticky;top:25px;align-self:start;border-top:2px solid #263b31;padding-top:12px}nav a{display:block;padding:6px 0}
+a{color:#176044;text-underline-offset:3px}article{min-width:0}h1,h2,h3{line-height:1.16;letter-spacing:-.025em}h1{font-size:2.55em;margin:0 0 .5em}
+h2{font-size:1.65em;margin:1.6em 0 .55em;border-top:1px solid #cbd4c8;padding-top:18px}h3{margin:1.25em 0 .5em}
+code,pre,.sig{font: .94em/1.55 Consolas,monospace;overflow-wrap:anywhere}pre,.sig{background:#edf1e9;border-left:3px solid #70a78a;padding:8px 12px}
+pre{overflow-x:auto}.sig{margin:12px 0 0}.sig-name{font-weight:700}dd{margin:4px 0 12px 18px}dd p{margin:4px 0 12px}footer{max-width:1120px;margin:40px auto;padding:16px 24px;border-top:1px solid #cbd4c8}
+@media(max-width:760px){main{display:block;margin-top:18px}nav{position:static;margin-bottom:24px}nav a{display:inline-block;margin-right:12px}header span{display:block;margin:0}}
+</style></head><body><header><strong>Призма-отбой</strong><span>Справка по игре</span></header>
+<main><nav aria-label="Разделы"><a href="#rules">Правила</a><a href="#flow">Один кадр</a><a href="#api">Модули и классы</a><a href="#storage">Файлы результатов</a></nav><article><section id="id1">
+<h1>Призма-отбой</h1>
+<p>Короткая справка для игроков и разработчиков. В основе игры — шесть цветных
+рядов и платформа, от которой зависит направление следующего удара.</p>
+<section id="rules">
+<span id="id2"></span><h2>Правила</h2>
+<p>Запустите из корня проекта в подготовленном окружении:</p>
+<div class="highlight-default notranslate"><div class="highlight"><pre><span></span><span class="n">python</span> <span class="n">main</span><span class="o">.</span><span class="n">py</span> <span class="o">--</span><span class="n">player</span> <span class="n">Alex</span> <span class="o">--</span><span class="n">difficulty</span> <span class="n">hard</span> <span class="o">--</span><span class="n">lives</span> <span class="mi">3</span>
+</pre></div>
+</div>
+<p>Стрелки влево и вправо или A и D перемещают платформу. Пробел подаёт мяч;
+перед подачей можно выбрать место. Попадание в кирпич даёт одно очко,
+промах отнимает попытку. Победу приносит последний разбитый кирпич.
+На табло слева направо видны очки, оставшиеся попытки и сложность
+(1 — normal, 2 — hard). После победы или поражения клавиша R готовит
+новую партию. Esc и крестик закрывают окно.</p>
+<section id="id3">
+<h3>Живые ряды</h3>
+<p>Оба режима начинаются с 108 кирпичей в шести полных рядах. В normal кирпичи
+стоят на месте и мяч делает 60 шагов в секунду. В hard мяч делает 90 шагов
+в секунду. Каждый раз, когда игрок отбивает его платформой, все шесть рядов
+сдвигаются на одну ячейку. Направления сверху вниз: вправо, влево, вправо,
+влево, вправо, влево. Крайняя ячейка переходит на противоположный край своего
+ряда. Просветы от разбитых кирпичей перемещаются вместе с соседними кирпичами.
+Чтобы увидеть первый сдвиг, проследите за просветом в синем ряду при возврате мяча.</p>
+</section>
+</section>
+<section id="flow">
+<span id="id4"></span><h2>Один кадр</h2>
+<ol class="arabic simple">
+<li><p>Цикл в main.py читает события. Удержание стрелки задаёт направление платформы.</p></li>
+<li><p>Часы измеряют время. Платформа проходит расстояние, равное скорости, умноженной на это время.</p></li>
+<li><p>Мяч делает короткие шаги. Сначала меняется x, затем y. При ударе о кирпич
+отменяется смещение по соответствующей оси, и скорость по ней меняет знак.</p></li>
+<li><p>При отскоке от платформы Ball.step возвращает True. На сложном уровне
+Session.step в этот момент вызывает Wall.shift_rows ровно один раз.</p></li>
+<li><p>Партия проверяет остаток кирпичей и попыток. В конце розыгрыша она либо
+ждёт следующей подачи, либо показывает исход партии.</p></li>
+<li><p>Pygame рисует объекты на поле 400 × 220 и увеличивает готовый кадр вдвое.</p></li>
+</ol>
+</section>
+<section id="api">
+<span id="id5"></span><h2>Модули и классы</h2>
+<section id="module-main">
+<span id="id6"></span><h3>Запуск и параметры</h3>
+<p>Точка входа: аргументы, окно Pygame, ввод и игровой цикл.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="main.parse_args">
+<span class="sig-prename descclassname"><span class="pre">main.</span></span><span class="sig-name descname"><span class="pre">parse_args</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">argv</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Прочитать имя игрока, сложность и число попыток из командной строки.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="main.record">
+<span class="sig-prename descclassname"><span class="pre">main.</span></span><span class="sig-name descname"><span class="pre">record</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">session</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Записать результат и показать в консоли путь или причину ошибки записи.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="main.run">
+<span class="sig-prename descclassname"><span class="pre">main.</span></span><span class="sig-name descname"><span class="pre">run</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">options</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Обрабатывать ввод, обновлять состояние партии и выводить кадры.</p>
+</dd></dl>
+
+</section>
+<section id="module-game.field">
+<span id="id7"></span><h3>Поле и платформа</h3>
+<p>Размеры поля, палитра, рамка и управляемая платформа.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="game.field.Paddle">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">game.field.</span></span><span class="sig-name descname"><span class="pre">Paddle</span></span></dt>
+<dd><p>Платформа перемещается только вдоль нижнего края поля.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="game.field.Paddle.move">
+<span class="sig-name descname"><span class="pre">move</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">direction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seconds</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Сдвинуть платформу по направлению −1, 0 или 1 за данное время.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="game.field.Paddle.draw">
+<span class="sig-name descname"><span class="pre">draw</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">surface</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Нарисовать коралловую платформу с короткой светлой меткой по центру.</p>
+</dd></dl>
+
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="game.field.direction_from_keys">
+<span class="sig-prename descclassname"><span class="pre">game.field.</span></span><span class="sig-name descname"><span class="pre">direction_from_keys</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">keys</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Получить горизонтальное направление по стрелкам или A и D.</p>
+</dd></dl>
+
+<dl class="py function">
+<dt class="sig sig-object py" id="game.field.draw_field">
+<span class="sig-prename descclassname"><span class="pre">game.field.</span></span><span class="sig-name descname"><span class="pre">draw_field</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">surface</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Очистить поле и нарисовать три стенки с цветными нижними краями.</p>
+</dd></dl>
+
+</section>
+<section id="module-game.ball">
+<span id="id8"></span><h3>Мяч</h3>
+<p>Подача мяча и отскоки от стенок, кирпичей и платформы.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="game.ball.Ball">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">game.ball.</span></span><span class="sig-name descname"><span class="pre">Ball</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">paddle</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Квадратный мяч. Скорость задаётся смещением за один шаг физики.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="game.ball.Ball.serve">
+<span class="sig-name descname"><span class="pre">serve</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">paddle</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Поставить мяч над серединой платформы перед подачей.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="game.ball.Ball.step">
+<span class="sig-name descname"><span class="pre">step</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">paddle</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">wall</span></span><span class="o"><span class="pre">=</span></span><span class="default_value"><span class="pre">None</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Сделать шаг и вернуть True, если мяч отскочил от платформы.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="game.ball.Ball.missed">
+<span class="sig-name descname"><span class="pre">missed</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span></dt>
+<dd><p>Проверить, ушёл ли весь мяч за нижнюю линию поля.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="game.ball.Ball.draw">
+<span class="sig-name descname"><span class="pre">draw</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">surface</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Нарисовать мяч на игровом поле.</p>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+<section id="module-game.bricks">
+<span id="id9"></span><h3>Кирпичи</h3>
+<p>Шесть цветных рядов, разрушение кирпичей и циклический сдвиг стены.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="game.bricks.Wall">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">game.bricks.</span></span><span class="sig-name descname"><span class="pre">Wall</span></span></dt>
+<dd><p>Кирпичная стена хранит прямоугольники, их цвета и счёт.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="game.bricks.Wall.hit">
+<span class="sig-name descname"><span class="pre">hit</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">ball_rect</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Удалить первый задетый кирпич, дать очко и вернуть True при попадании.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="game.bricks.Wall.shift_rows">
+<span class="sig-name descname"><span class="pre">shift_rows</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span></dt>
+<dd><p>Сдвинуть ряды на один кирпич: верхний вправо, следующий влево и так далее.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="game.bricks.Wall.draw">
+<span class="sig-name descname"><span class="pre">draw</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">surface</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Нарисовать ряды с тонким швом у правого края кирпича.</p>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+<section id="module-game.display">
+<span id="id10"></span><h3>Табло</h3>
+<p>Пиксельные цифры табло: три столбца и пять строк на знак.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="game.display.draw_number">
+<span class="sig-prename descclassname"><span class="pre">game.display.</span></span><span class="sig-name descname"><span class="pre">draw_number</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">surface</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">digits</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">x</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Вывести переданные цифры в верхней строке, начиная с координаты x.</p>
+</dd></dl>
+
+</section>
+<section id="module-game.session">
+<span id="id11"></span><h3>Партия</h3>
+<p>Состояние одной партии от подачи до победы или поражения.</p>
+<dl class="py class">
+<dt class="sig sig-object py" id="game.session.Session">
+<em class="property"><span class="k"><span class="pre">class</span></span><span class="w"> </span></em><span class="sig-prename descclassname"><span class="pre">game.session.</span></span><span class="sig-name descname"><span class="pre">Session</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">lives</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">difficulty</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Связывает платформу, мяч, стену и оставшиеся попытки.</p>
+<dl class="py method">
+<dt class="sig sig-object py" id="game.session.Session.move">
+<span class="sig-name descname"><span class="pre">move</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">direction</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">seconds</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Переместить платформу, а перед подачей — и лежащий на ней мяч.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="game.session.Session.launch">
+<span class="sig-name descname"><span class="pre">launch</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span></dt>
+<dd><p>Пробел начинает розыгрыш только во время ожидания подачи.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="game.session.Session.step">
+<span class="sig-name descname"><span class="pre">step</span></span><span class="sig-paren">(</span><span class="sig-paren">)</span></dt>
+<dd><p>Сделать шаг физики. Вернуть True один раз, когда партия закончилась.</p>
+</dd></dl>
+
+<dl class="py method">
+<dt class="sig sig-object py" id="game.session.Session.draw">
+<span class="sig-name descname"><span class="pre">draw</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">surface</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">font</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Нарисовать кадр, три числа и подсказку для текущего состояния.</p>
+</dd></dl>
+
+</dd></dl>
+
+</section>
+</section>
+<section id="module-game.results">
+<span id="id12"></span><span id="storage"></span><h2>Файлы результатов</h2>
+<p>Запись результата каждой партии в отдельный файл JSON.</p>
+<dl class="py function">
+<dt class="sig sig-object py" id="game.results.save_result">
+<span class="sig-prename descclassname"><span class="pre">game.results.</span></span><span class="sig-name descname"><span class="pre">save_result</span></span><span class="sig-paren">(</span><em class="sig-param"><span class="n"><span class="pre">session</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">player</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">initial_lives</span></span></em>, <em class="sig-param"><span class="n"><span class="pre">directory</span></span></em><span class="sig-paren">)</span></dt>
+<dd><p>Сохранить завершённую или прерванную партию и вернуть путь к файлу.</p>
+</dd></dl>
+
+<p>Каждая партия оставляет отдельный JSON в results/. Примеры законченных партий
+лежат в results/examples/. Время finished_at включает смещение часового пояса.
+Поле outcome принимает won (победа), lost (поражение) или interrupted (выход
+до конца партии). score — число разбитых кирпичей, lives_at_start и lives_left —
+попытки в начале и в конце, serves — сколько подач действительно сделал игрок.
+player и difficulty берутся из аргументов запуска.</p>
+</section>
+</section>
+</article></main>
+<footer>Документация собрана Sphinx 8.2.3.</footer></body></html>

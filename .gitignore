@@ -6,4 +6,7 @@ __pycache__/
 # Личные партии и временные файлы сохранения
 /results/round-*.json
 /results/round-*.tmp
+# Sphinx: для чтения справки хватает автономного index.html
 /docs/.doctrees/
+/docs/html/*
+!/docs/html/index.html

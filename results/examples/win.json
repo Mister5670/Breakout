@@ -1,0 +1,10 @@
+{
+  "player": "Демо",
+  "finished_at": "2026-12-07T20:33:11+03:00",
+  "difficulty": "hard",
+  "outcome": "won",
+  "score": 108,
+  "lives_at_start": 3,
+  "lives_left": 3,
+  "serves": 1
+}
